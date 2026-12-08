@@ -920,6 +920,18 @@ window.SealsMotion = (() => {
     device = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""));
     store.set("sh_ai_device", device);
   }
+  // админ-режим: сервер после ключа выдаёт токен (живёт 7 дней), хранится только тут; сам device прав не даёт
+  const TOK_RE = /^[A-Za-z0-9_-]{43}$/;
+  let adminTok = store.get("sh_ai_adm", "");
+  if (typeof adminTok !== "string" || !TOK_RE.test(adminTok)) { adminTok = ""; store.del("sh_ai_adm"); }
+  function adminActions(data){
+    if (!data) return;
+    if (typeof data.admin_token === "string" && TOK_RE.test(data.admin_token)){ adminTok = data.admin_token; store.set("sh_ai_adm", adminTok); }
+    else if (adminTok && Array.isArray(data.actions) && data.actions.includes("admin_off")){
+      adminTok = ""; store.del("sh_ai_adm");
+      toast("Админ-режим выключен");
+    }
+  }
   let history = store.get("sh_ai_chat", []);
   if (!Array.isArray(history)) history = [];
   history = history.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-40);
@@ -1064,7 +1076,7 @@ window.SealsMotion = (() => {
         const r = await fetch(SB + "/functions/v1/" + slug, {
           method: "POST",
           headers: { "apikey": KEY, "Content-Type": "application/json" },
-          body: JSON.stringify({ device, messages }),
+          body: JSON.stringify(adminTok ? { device, messages, admin_token: adminTok } : { device, messages }),
           signal: ctl.signal
         });
         clearTimeout(tm);
@@ -1072,6 +1084,7 @@ window.SealsMotion = (() => {
         try { data = await r.json(); } catch {}
         if (data && typeof data.premium === "boolean") setPrem(data.premium, data.premium_name);
         if (data && Array.isArray(data.actions) && data.actions.includes("premium_on")){ toast("SealsAI Premium активирован 💙"); }
+        if (r.ok) adminActions(data);
         if (r.status === 404 && !data.error){ last = "http_404"; continue; }
         if (r.status === 401){ last = "http_401"; continue; }
         store.set("sh_ai_slug", slug);

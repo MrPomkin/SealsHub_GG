@@ -520,7 +520,7 @@ body:has(.modal.open) .fab{opacity:0;pointer-events:none}
             <div class="kv">Экзекутор: <b>Delta</b></div>
             <div class="kv">Языков: <b>15</b></div>
             <div class="kv" id="diag" hidden>Диагностика: <b>открыта</b></div>
-            <div class="kv">by <b>MrPomkin</b></div>
+            <div class="kv">by <b>@Mr_Pomkin_55</b></div>
           </div>
         </div>
       </div>
@@ -657,7 +657,7 @@ body:has(.modal.open) .fab{opacity:0;pointer-events:none}
   </div>
 </div>
 
-<footer><div class="wrap"><span>Seals Hub · by MrPomkin</span><span>MM2 · Delta</span></div></footer>
+<footer><div class="wrap"><span>Seals Hub · by @Mr_Pomkin_55</span><span>MM2 · Delta</span></div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-t"></span></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <a class="fab" id="fab" href="ai.html" data-wipe aria-label="Открыть ИИ помощника SealsAI"><span class="fab-ava" data-seal></span><span class="fab-t">ИИ помощник<small>Спроси SealsAI</small></span></a>
@@ -917,7 +917,7 @@ body:has(.modal.open) .fab{opacity:0;pointer-events:none}
   let firstLoad = true, lastCount = -1, inflight = false, fails = 0, modalKey = null;
 
   function roleKey(r){ return ROLES[r] ? r : "default"; }
-  function keyOf(u){ return String(u.user_id); }
+  function keyOf(u){ return String(u.ukey || u.user_id); }
   function setAva(img, url){
     const src = (typeof url === "string" && AVA_OK.test(url)) ? url : FALLBACK_AVA;
     if (img.dataset.src === src) return;
@@ -940,16 +940,18 @@ body:has(.modal.open) .fab{opacity:0;pointer-events:none}
     $("mrole").textContent = ROLES[rk].name;
     $("mname").textContent = u.username;
     $("mdisp").textContent = dispText(u, "");
-    const place = String(u.place_id), job = String(u.job_id), uid = String(u.user_id);
-    const okIds = /^\d+$/.test(place) && /^[A-Za-z0-9\-]{1,64}$/.test(job) && /^\d+$/.test(uid);
+    const place = String(u.place_id), job = String(u.job_id), uid = String(u.user_id ?? "");
+    const okIds = /^\d+$/.test(place) && /^[A-Za-z0-9\-]{1,64}$/.test(job);
     const join = $("mjoin"), join2 = $("mjoin2"), prof = $("mprof");
     if (okIds){
       join.href = "roblox://experiences/start?placeId=" + place + "&gameInstanceId=" + encodeURIComponent(job);
       join2.href = "https://www.roblox.com/games/start?placeId=" + place + "&gameInstanceId=" + encodeURIComponent(job);
-      prof.href = "https://www.roblox.com/users/" + uid + "/profile";
     } else {
-      join.removeAttribute("href"); join2.removeAttribute("href"); prof.removeAttribute("href");
+      join.removeAttribute("href"); join2.removeAttribute("href");
     }
+    // профиль — только админу: в общем списке точных ников и id нет
+    prof.hidden = !/^\d+$/.test(uid);
+    if (!prof.hidden) prof.href = "https://www.roblox.com/users/" + uid + "/profile"; else prof.removeAttribute("href");
   }
   let lastFocus = null;
   function openUser(u){
@@ -1418,7 +1420,19 @@ body:has(.modal.open) .fab{opacity:0;pointer-events:none}
       say($("mMsg"), human(err));
     }
   }
-  window.SealsAdminModal = u => { modalUser = u; renderModal(); };
+  // в общем списке ники скрыты: админу подставляем настоящие по ключу
+  window.SealsAdminModal = async u => {
+    modalUser = u; renderModal();
+    if (!isAdmin || u.user_id) return;
+    const { data } = await sb.rpc("seals_admin_online");
+    const real = (data || []).find(x => x.ukey === u.ukey);
+    if (!real || modalUser !== u) return;
+    Object.assign(u, { user_id: real.user_id, username: real.username, display_name: real.display_name });
+    $("mname").textContent = u.username;
+    $("mdisp").textContent = u.display_name && u.display_name !== u.username ? "@" + u.display_name : "";
+    const prof = $("mprof");
+    prof.hidden = false; prof.href = "https://www.roblox.com/users/" + Number(u.user_id) + "/profile";
+  };
 
   window.addEventListener("hashchange", refresh);
   sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT"){ setAdmin(false); } });

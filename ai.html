@@ -301,9 +301,9 @@ details[open] p{animation:fadeUp .3s ease-out}
 
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-block:28px;font-size:13px;color:var(--muted)}
 footer a{text-decoration:none}footer a:hover{text-decoration:underline}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;transition:.25s}
+.toast{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 24px);bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);opacity:0;pointer-events:none;z-index:60;transition:.25s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.toast span{display:block;background:var(--yellow);color:#1a1400;font:400 10px var(--pixel);text-transform:uppercase;letter-spacing:.03em;padding:12px 18px;border:2px solid #000;box-shadow:4px 4px 0 #000;white-space:nowrap}
+.toast span{display:block;background:var(--yellow);color:#1a1400;font:400 10px var(--pixel);text-transform:uppercase;letter-spacing:.03em;padding:12px 18px;border:2px solid #000;box-shadow:4px 4px 0 #000;text-align:center}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
 @media (max-width:520px){section{padding-block:64px}#chat{padding-top:48px}.chat{min-height:440px;box-shadow:5px 5px 0 var(--yellow)}.msg{max-width:94%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}.rv.pre{opacity:1;transform:none}.msgs{scroll-behavior:auto}}
@@ -646,7 +646,7 @@ window.SealsMotion = (() => {
       root.classList.remove("wiping");
       run(false, 620, () => ctx.clearRect(0, 0, innerWidth, innerHeight));
     } else root.classList.remove("wiping");
-    addEventListener("pageshow", e => { if (e.persisted){ cancelAnimationFrame(raf); ctx.clearRect(0, 0, innerWidth, innerHeight); root.classList.remove("wiping"); } });
+    addEventListener("pageshow", e => { if (e.persisted){ cancelAnimationFrame(raf); ctx.clearRect(0, 0, innerWidth, innerHeight); cv.style.pointerEvents = "none"; root.classList.remove("wiping"); } });
     document.addEventListener("click", e => {
       const a = e.target.closest("a[data-wipe]");
       if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank") return;
@@ -666,6 +666,7 @@ window.SealsMotion = (() => {
     let tk = false;
     function upd(){ tk = false; const h = document.documentElement.scrollHeight - innerHeight; bar.style.setProperty("--p", h > 0 ? Math.min(1, scrollY / h).toFixed(4) : 0); }
     addEventListener("scroll", () => { if (!tk){ tk = true; requestAnimationFrame(upd); } }, { passive: true });
+    addEventListener("resize", upd);
     upd();
   })();
 
@@ -909,7 +910,7 @@ window.SealsMotion = (() => {
   // Тот же сервер, что у приложения Seals_Manager (серверная функция).
   const SB = "https://esrtcgptxemaphbteokx.supabase.co";
   const KEY = "sb_publishable_WQqiUsZmQwNnO1YeRpbm5g_voABCYox";
-  const SLUGS = ["seals-ai", "quick-service", "dynamic-api"];
+  const SLUGS = ["quick-service", "dynamic-api"];
   const MAX_LEN = 1500;
   const chat = $("chatBox"), msgs = $("msgs"), inp = $("aiInput"), sendBtn = $("sendBtn"), stateEl = $("aiState");
   moodSeals.add(mountSeal($("barAva")));
@@ -1112,13 +1113,14 @@ window.SealsMotion = (() => {
     return out;
   }
 
-  let typingMouth = 0;
+  let typingMouth = 0, talkTm = 0, doneTm = 0;
+  function hush(){ clearInterval(typingMouth); clearTimeout(talkTm); clearTimeout(doneTm); }
   function talk(ms){
     clearInterval(typingMouth);
     if (still){ mood("happy"); return; }
     let open = false;
     typingMouth = setInterval(() => { open = !open; mood(open ? "talk" : "happy"); }, 140);
-    setTimeout(() => { clearInterval(typingMouth); mood("happy"); }, ms);
+    talkTm = setTimeout(() => { clearInterval(typingMouth); mood("happy"); }, ms);
   }
 
   async function send(text, retryEl){
@@ -1139,6 +1141,7 @@ window.SealsMotion = (() => {
       sendBtn.classList.remove("fly"); void sendBtn.offsetWidth; sendBtn.classList.add("fly");
     }
 
+    hush();
     chat.classList.add("busy");
     setState("думает…");
     mood("wow");
@@ -1168,7 +1171,7 @@ window.SealsMotion = (() => {
       b.style.setProperty("--step", step + "ms");
       setState("печатает…");
       talk(Math.min(n * step + 300, 5000));
-      setTimeout(() => { setState("онлайн"); chat.classList.remove("busy"); }, Math.min(n * step + 300, 5000));
+      doneTm = setTimeout(() => { setState("онлайн"); chat.classList.remove("busy"); }, Math.min(n * step + 300, 5000));
       // длинный ответ: показываем его начало, а не конец
       requestAnimationFrame(() => {
         const top = m.offsetTop - 12;

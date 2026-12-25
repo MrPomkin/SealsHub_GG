@@ -1,0 +1,23 @@
+/* Зимний вид. Подключается только до 4 января 2027, 00:00 по Кишинёву — см. начало index.html и ai.html */
+:root{--paper:#dde8f1;--panel:#f5f9fd;--rule:#bfd0de;--muted:#4c5b69;--yellow-text:#8a5207;--pix1:#12293f;--pix2:#1a3a56;--pix3:#214a6b;--pix4:#0e2236}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#08121c;--panel:#0f1c29;--rule:#1f3143;--muted:#8fa3b5;--yellow-text:#facc15;--pix1:#12293f;--pix2:#1a3a56;--pix3:#214a6b;--pix4:#0e2236}}
+.hero{--paper:#0b1a2b;--ink:#f3f8fc;--muted:#a5bacb;--rule:#2b445c;--yellow-text:#facc15;background:#0b1a2b;color:var(--ink);border-bottom:0}
+.hero-in{z-index:2}
+.w-sky,.w-fall{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.w-page{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.w-garland{position:absolute;left:0;right:0;top:0;height:30px;z-index:3;pointer-events:none;image-rendering:pixelated;background-repeat:repeat-x;animation:wLamps 1.8s steps(1) infinite}
+@keyframes wLamps{0%,100%{background-position-y:0}34%{background-position-y:-30px}67%{background-position-y:-60px}}
+.w-seal{all:unset;position:absolute;z-index:2;cursor:pointer;line-height:0;-webkit-tap-highlight-color:transparent}
+.w-seal svg{width:100%;height:auto;overflow:visible}
+.w-seal.hop{animation:wHop .5s steps(6)}
+@keyframes wHop{40%{transform:translateY(-22%)}}
+.w-cap{position:absolute;left:0;pointer-events:none;image-rendering:pixelated;z-index:1;max-width:none}
+.seal{overflow:visible}
+.demo-ava,.fab-ava,.chat-ava,.mav{align-items:end}
+.fab,.user,.device,.win,.demo,.skill,.counter,.chat,.scene-wrap{position:relative}
+.fab{position:fixed}
+.win,.demo,.chat{overflow:visible}
+.ticker{border-top:3px solid #fff}
+@media (prefers-reduced-motion:reduce){.w-garland{background-position-y:0}}
+.hero .hint{color:#c3d5e4}
+.scene .hud{top:22px}
